@@ -1,0 +1,5 @@
+model,tau,patients_seen,utilisation,idle_min,overtime_min,p_overtime_gt_15,mean_wait,p90_wait,wait_in_overbooked_slot,wait_in_normal_slot,overbooks_per_session
+logreg,0.3,14.97,0.782,52.27,7.176,0.186,6.012,19.028,9.516,4.917,2.482
+gbm_isotonic,0.3,14.95,0.782,52.263,6.912,0.164,6.17,19.411,9.637,5.084,2.483
+gbm_balanced,0.3,23.937,0.976,5.828,77.547,0.966,43.002,90.181,43.473,38.248,13.628
+no overbooking,,12.929,0.691,74.174,2.475,0.042,2.046,7.395,,2.046,0.0

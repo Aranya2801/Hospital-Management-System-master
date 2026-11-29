@@ -1,0 +1,26 @@
+{
+  "random_rate0.12": {
+    "patients_seen": 14.38,
+    "utilisation": 0.7517321268821098,
+    "idle_min": 59.58428954829364,
+    "overtime_min": 5.8556637192685645,
+    "p_overtime_gt_15": 0.14025,
+    "mean_wait": 5.517844206606394,
+    "p90_wait": 18.00594402353318,
+    "wait_in_overbooked_slot": 9.617137770210995,
+    "wait_in_normal_slot": 4.411915452311336,
+    "overbooks_per_session": 1.9095
+  },
+  "threshold_tau0.3": {
+    "patients_seen": 14.9245,
+    "utilisation": 0.7791842033431131,
+    "idle_min": 52.995791197652856,
+    "overtime_min": 6.4831437590062215,
+    "p_overtime_gt_15": 0.162,
+    "mean_wait": 5.85831241071166,
+    "p90_wait": 18.551982271550937,
+    "wait_in_overbooked_slot": 9.430979062208754,
+    "wait_in_normal_slot": 4.737087302864737,
+    "overbooks_per_session": 2.50175
+  }
+}
