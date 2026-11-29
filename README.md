@@ -1,628 +1,137 @@
 <div align="center">
 
-<img src="logo.png" alt="HMS Logo" width="120" height="120"/>
+<img src="logo.png" alt="MedCore logo" width="96" height="96"/>
 
-# 🏥 MedCore HMS
-### Advanced Hospital Management System
+# MedCore HMS
 
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-43853D?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://mysql.com/)
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docker.com/)
+A hospital management system for small and mid-sized Indian hospitals: OPD scheduling, patient records, wards, and GST billing. It also includes a study on **when a no-show prediction model actually helps a clinic**.
 
-[![CI/CD](https://img.shields.io/github/actions/workflow/status/Aranya2801/Hospital-Management-System-master/ci.yml?style=flat-square&label=CI/CD)](https://github.com/Aranya2801/Hospital-Management-System-master/actions)
-[![GitHub Stars](https://img.shields.io/github/stars/Aranya2801/Hospital-Management-System-master?style=flat-square)](https://github.com/Aranya2801/Hospital-Management-System-master/stargazers)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
-[![Security Rating](https://img.shields.io/badge/Security-A+-4CAF50?style=flat-square)](.github/SECURITY.md)
-
-<br/>
-
-> **A production-grade, AI-enhanced Hospital Management System** designed for real-world clinical environments.  
-> Built with enterprise architecture, real-time analytics, telemedicine, and HIPAA-compliant security.
-
-<br/>
-
-[**🚀 Live Demo**](https://hms-demo.vercel.app) · [**📖 Documentation**](docs/) · [**🐛 Report Bug**](https://github.com/Aranya2801/Hospital-Management-System-master/issues) · [**✨ Request Feature**](https://github.com/Aranya2801/Hospital-Management-System-master/issues)
+[![ci](https://github.com/Aranya2801/Hospital-Management-System-master/actions/workflows/ci.yml/badge.svg)](https://github.com/Aranya2801/Hospital-Management-System-master/actions/workflows/ci.yml)
+![license](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
----
+![appointments screen](docs/screenshots/appointments.png)
 
-## 📋 Table of Contents
+## What's in here
 
-- [🌟 Overview](#-overview)
-- [✨ Features](#-features)
-- [🏗️ Architecture](#️-architecture)
-- [🛠️ Tech Stack](#️-tech-stack)
-- [📁 Project Structure](#-project-structure)
-- [⚡ Quick Start](#-quick-start)
-- [🔧 Configuration](#-configuration)
-- [📊 Database Schema](#-database-schema)
-- [🔌 API Reference](#-api-reference)
-- [🤖 AI Features](#-ai-features)
-- [🔐 Security](#-security)
-- [📈 Analytics Dashboard](#-analytics-dashboard)
-- [🧪 Testing](#-testing)
-- [🐳 Docker Deployment](#-docker-deployment)
-- [📱 Mobile Support](#-mobile-support)
-- [🤝 Contributing](#-contributing)
-- [📜 License](#-license)
+**The system** (Node/Express API + React frontend + Python ML service)
 
----
+- **Patients**: registration with auto-generated MRN, duplicate detection, search by name/phone/MRN, soft delete
+- **OPD scheduling**: 15-minute slot grid from each doctor's working hours, double-booking protection, check-in with OPD token numbers, a status workflow (scheduled → checked in → completed / no-show / cancelled)
+- **No-show risk**: every booking gets a predicted no-show probability from the ML service. A slot can be **overbooked** only when the patient already in it is likely not to come.
+- **Wards & beds**: live bed board, admit / transfer / discharge. Discharge frees the bed to *cleaning* and drafts the room bill.
+- **Billing**: itemised bills in integer paise, per-line GST with CGST/SGST split, partial payments, no overpayment
+- **Roles & audit**: admin, doctor, nurse, receptionist, accountant, pharmacist, lab. Every read/write of patient data is logged with user, IP and time.
 
-## 🌟 Overview
+**The research** ([docs/research.md](docs/research.md))
 
-**MedCore HMS** is not just another hospital management system — it's a **comprehensive clinical operating platform** built to solve real problems faced by hospitals, clinics, and healthcare providers daily.
+Most no-show projects stop at "the classifier gets X% accuracy". I wanted to know whether the clinic is actually better off. I built a clinic simulator and compared overbooking policies at the same number of patients seen:
 
-Developed with the rigor of enterprise software engineering, it combines:
-- ⚡ **Real-time patient monitoring** with WebSocket streams
-- 🤖 **AI-powered diagnostics** assistance and appointment prediction
-- 📊 **Business intelligence** dashboards with live KPIs
-- 🔐 **HIPAA-compliant** end-to-end encryption
-- 📱 **Progressive Web App** — works on any device, even offline
-- 🌐 **Telemedicine** module with WebRTC video consultations
+- Risk-targeted overbooking cuts mean patient wait by **~14%** and doctor overtime by **~17%** compared with random overbooking (at 14 patients per 16-slot session).
+- A model trained with `class_weight="balanced"` ranks patients just as well (same AUC), but its probabilities are inflated. With the same "overbook if risk ≥ 30%" rule it double-books 13.6 slots a session instead of 2.5, and runs over by more than 15 min in 97% of sessions.
+- The cost isn't spread evenly. Under the risk rule, 18–29-year-olds land in a shared slot ~3.7× as often as patients over 65.
+- Plain logistic regression matched gradient boosting here, so that's what ships.
 
-```
-╔═══════════════════════════════════════════════════════════════╗
-║                     MedCore HMS v2.0                          ║
-║         "Healthcare Technology That Actually Works"           ║
-╚═══════════════════════════════════════════════════════════════╝
-```
+All numbers come from `python ml_service/scripts/run_experiments.py`. The data is synthetic (explained in the write-up), and there's an adapter for the public Kaggle no-show dataset.
 
----
+<p align="center"><img src="docs/figures/frontier.png" width="85%" alt="policy frontier"/></p>
 
-## ✨ Features
+## Running it
 
-### 👥 Patient Management
-| Feature | Description |
-|---------|-------------|
-| 📋 Smart Registration | Aadhaar/ID-integrated patient onboarding with duplicate detection |
-| 🔍 Universal Search | Full-text search across all patient records in <100ms |
-| 📁 Digital Health Records | Structured EMR with version history and audit logs |
-| 💊 Prescription Engine | Drug interaction checker + dosage calculator |
-| 📅 Appointment AI | ML-based no-show prediction and smart scheduling |
-| 🚨 Triage System | Emergency priority scoring (ESI levels 1–5) |
+### Local (no Docker, no database install)
 
-### 👨‍⚕️ Doctor & Staff Portal
-| Feature | Description |
-|---------|-------------|
-| 📆 Availability Matrix | Dynamic shift management with conflict detection |
-| 📝 Clinical Notes | SOAP-format structured note templates |
-| 🧪 Lab Orders | One-click lab test ordering with result integration |
-| 💬 Secure Messaging | HIPAA-compliant intra-hospital chat |
-| 📊 Performance Analytics | Consultation stats, outcomes tracking |
-| 🎥 Telemedicine | WebRTC video calls with screen sharing |
-
-### 🏨 Ward & Bed Management
-- **Real-time Bed Occupancy** — Live floor maps with bed status
-- **ICU/CCU Monitoring** — Vitals integration with alert thresholds
-- **Admission/Discharge/Transfer** — Full ADT workflow automation
-- **Housekeeping Coordination** — Automated cleaning task dispatch
-
-### 💰 Billing & Insurance
-- **Itemized Billing** — Procedure-level cost breakdown
-- **Insurance Claims** — ICD-10 and CPT code integration
-- **Payment Gateway** — Razorpay / Stripe integration
-- **GST-Compliant** — Indian tax structure support
-- **Financial Reports** — Revenue cycle analytics
-
-### 🤖 AI & Analytics
-- **Disease Trend Analysis** — Seasonal outbreak early warning
-- **Readmission Risk Score** — ML model per patient
-- **Resource Optimization** — Predictive staffing recommendations
-- **NLP Medical Coding** — Automatic ICD-10 code suggestion
-
----
-
-## 🏗️ Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      CLIENT LAYER                           │
-│  React 18 PWA  │  Mobile Web  │  Admin Dashboard           │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ HTTPS / WSS
-┌──────────────────────▼──────────────────────────────────────┐
-│                   API GATEWAY (Nginx)                        │
-│         Rate Limiting │ SSL Termination │ Load Balance       │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-    ┌──────────────────┼──────────────────┐
-    │                  │                  │
-┌───▼────┐      ┌──────▼─────┐    ┌──────▼─────┐
-│ Auth   │      │  Core API  │    │ Analytics  │
-│ Service│      │  (Node.js) │    │  Service   │
-│  JWT   │      │  Express   │    │  (Python)  │
-└───┬────┘      └──────┬─────┘    └──────┬─────┘
-    │                  │                  │
-┌───▼──────────────────▼──────────────────▼─────┐
-│              DATA LAYER                        │
-│  MySQL 8  │  Redis Cache  │  InfluxDB (vitals) │
-└────────────────────────────────────────────────┘
-```
-
----
-
-## 🛠️ Tech Stack
-
-### Backend
-| Technology | Version | Purpose |
-|-----------|---------|---------|
-| Node.js | 18 LTS | Core API runtime |
-| Express.js | 4.18 | REST API framework |
-| Python | 3.11 | AI/ML microservices |
-| FastAPI | 0.104 | ML API endpoints |
-| Socket.IO | 4.6 | Real-time events |
-| JWT | — | Authentication tokens |
-
-### Frontend
-| Technology | Version | Purpose |
-|-----------|---------|---------|
-| React | 18.2 | UI framework |
-| Redux Toolkit | 1.9 | State management |
-| Recharts | 2.8 | Data visualization |
-| Tailwind CSS | 3.3 | Utility-first styling |
-| Socket.IO Client | 4.6 | Real-time updates |
-
-### Database & Infra
-| Technology | Purpose |
-|-----------|---------|
-| MySQL 8.0 | Primary relational database |
-| Redis 7 | Caching, sessions, queues |
-| Docker & Compose | Containerization |
-| Nginx | Reverse proxy, load balancer |
-| GitHub Actions | CI/CD pipeline |
-
----
-
-## 📁 Project Structure
-
-```
-Hospital-Management-System-master/
-│
-├── 📁 backend/                     # Node.js API server
-│   ├── 📁 config/                  # DB, Redis, JWT configs
-│   ├── 📁 controllers/             # Business logic (25+ controllers)
-│   ├── 📁 middleware/              # Auth, rate-limit, validation
-│   ├── 📁 models/                  # Sequelize ORM models
-│   ├── 📁 routes/                  # API route definitions
-│   ├── 📁 services/                # Email, SMS, payment services
-│   ├── 📁 utils/                   # Helpers, constants
-│   └── server.js                   # Express app entry point
-│
-├── 📁 frontend/                    # React 18 PWA
-│   ├── 📁 public/                  # Static assets
-│   └── 📁 src/
-│       ├── 📁 components/          # Reusable UI components
-│       ├── 📁 pages/               # Route-level pages
-│       ├── 📁 store/               # Redux store & slices
-│       └── 📁 utils/               # API client, helpers
-│
-├── 📁 database/
-│   ├── 📁 migrations/              # Versioned schema migrations
-│   ├── 📁 seeds/                   # Development data seeders
-│   └── 📁 sample_data/             # Realistic test datasets (CSV)
-│
-├── 📁 ml_service/                  # Python AI microservice
-│   ├── main.py                     # FastAPI app
-│   ├── models/                     # Trained ML models
-│   └── requirements.txt
-│
-├── 📁 docs/                        # Documentation
-│   ├── api/                        # OpenAPI / Swagger specs
-│   └── screenshots/                # UI screenshots
-│
-├── 📁 tests/                       # Test suites
-│   ├── unit/                       # Unit tests (Jest)
-│   └── integration/                # Integration tests (Supertest)
-│
-├── 📁 .github/
-│   ├── workflows/                  # CI/CD pipelines
-│   └── ISSUE_TEMPLATE/             # Bug report / feature request
-│
-├── docker-compose.yml              # Full stack compose file
-├── docker-compose.prod.yml         # Production compose
-├── .env.example                    # Environment variable template
-├── CONTRIBUTING.md                 # Contribution guidelines
-├── CHANGELOG.md                    # Version history
-├── SECURITY.md                     # Security policy
-└── LICENSE                         # MIT License
-```
-
----
-
-## ⚡ Quick Start
-
-### Prerequisites
-- Node.js 18+ and npm 9+
-- MySQL 8.0+
-- Redis 7+
-- Python 3.11+ (for AI features)
-- Docker & Docker Compose (optional but recommended)
-
-### Option 1: Docker (Recommended — One Command)
+The API uses SQLite by default in development.
 
 ```bash
-# Clone the repository
-git clone https://github.com/Aranya2801/Hospital-Management-System-master.git
-cd Hospital-Management-System-master
-
-# Copy environment file
-cp .env.example .env
-
-# Launch entire stack
-docker compose up -d
-
-# Seed the database with sample data
-docker compose exec backend npm run db:seed
-
-# Open in browser
-open http://localhost:3000
-```
-
-### Option 2: Manual Setup
-
-```bash
-# 1. Clone
-git clone https://github.com/Aranya2801/Hospital-Management-System-master.git
-cd Hospital-Management-System-master
-
-# 2. Backend setup
-cd backend
-npm install
-cp ../.env.example ../.env  # Edit with your credentials
-npm run db:migrate
-npm run db:seed
-npm run dev
-
-# 3. Frontend setup (new terminal)
-cd frontend
-npm install
-npm start
-
-# 4. ML Service setup (optional, new terminal)
+# 1. ML service (Python 3.10+)
 cd ml_service
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8001
+python scripts/train.py                 # ~10 s, writes models/noshow.joblib
+uvicorn medcore_ml.api:app --port 8001
+
+# 2. API (Node 18+), new terminal
+cd backend
+npm install
+npm run db:seed                         # demo data, prints the login password
+npm run dev                             # http://localhost:5000
+
+# 3. Frontend, new terminal
+cd frontend
+npm install
+npm run dev                             # http://localhost:3000
 ```
 
-### Default Login Credentials
+Log in as `reception@medcore.local`, `nandini@medcore.local` (doctor), `nurse@medcore.local`, `accounts@medcore.local` or `admin@medcore.local`. The password is printed by the seed script (`Medcore@2026` unless you set `SEED_PASSWORD`).
 
-| Role | Email | Password |
-|------|-------|----------|
-| 🔴 Super Admin | admin@medcore.in | Admin@123! |
-| 👨‍⚕️ Doctor | doctor@medcore.in | Doctor@123! |
-| 👩‍💼 Receptionist | reception@medcore.in | Recept@123! |
-| 💊 Pharmacist | pharmacy@medcore.in | Pharma@123! |
-| 🧪 Lab Technician | lab@medcore.in | Lab@123! |
+The ML service is optional. If it isn't running, bookings still work, they just don't get a risk score (and so are never overbooked).
 
-> ⚠️ **Change all passwords immediately after first login in production!**
-
----
-
-## 🔧 Configuration
-
-Copy `.env.example` to `.env` and configure:
-
-```env
-# Server
-NODE_ENV=development
-PORT=5000
-FRONTEND_URL=http://localhost:3000
-
-# Database
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=hms_db
-DB_USER=root
-DB_PASSWORD=your_password
-
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
-
-# JWT
-JWT_SECRET=your-super-secret-jwt-key-min-32-chars
-JWT_EXPIRES_IN=24h
-JWT_REFRESH_EXPIRES_IN=7d
-
-# Email (SMTP)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your@email.com
-SMTP_PASS=your_app_password
-
-# Payment Gateway
-RAZORPAY_KEY_ID=your_razorpay_key
-RAZORPAY_SECRET=your_razorpay_secret
-
-# Twilio SMS
-TWILIO_SID=your_twilio_sid
-TWILIO_TOKEN=your_twilio_token
-TWILIO_FROM=+1234567890
-
-# AI Service
-ML_SERVICE_URL=http://localhost:8001
-```
-
----
-
-## 📊 Database Schema
-
-The system uses **32 normalized tables** across 6 domain modules:
-
-```sql
--- Core entities
-patients          -- Patient master records
-doctors           -- Doctor profiles + specializations  
-staff             -- All hospital staff
-departments       -- Hospital departments
-wards             -- Wards with bed capacity
-beds              -- Individual bed status
-
--- Clinical
-appointments      -- Scheduled & walk-in visits
-consultations     -- Doctor notes, diagnoses
-prescriptions     -- Medication orders
-prescription_items-- Line-item medicines
-lab_orders        -- Diagnostic test requests
-lab_results       -- Test result values
-
--- Operations
-admissions        -- Inpatient admission records
-bed_assignments   -- Patient-bed mapping
-inventory         -- Medical supplies stock
-medicines         -- Drug catalogue + interactions
-
--- Financial
-bills             -- Patient invoice headers
-bill_items        -- Itemized charges
-payments          -- Payment transactions
-insurance_claims  -- TPA / insurance records
-
--- System
-users             -- Authentication & roles
-audit_logs        -- HIPAA audit trail
-notifications     -- Alert records
-```
-
-> 📥 Full schema SQL: [`database/migrations/`](database/migrations/)  
-> 📊 Sample CSV datasets: [`database/sample_data/`](database/sample_data/)
-
----
-
-## 🔌 API Reference
-
-### Authentication
-```
-POST   /api/auth/login          — Login, returns JWT
-POST   /api/auth/refresh        — Refresh access token
-POST   /api/auth/logout         — Invalidate token
-POST   /api/auth/forgot-password
-POST   /api/auth/reset-password
-```
-
-### Patients
-```
-GET    /api/patients            — List (paginated, filterable)
-POST   /api/patients            — Register new patient
-GET    /api/patients/:id        — Full patient profile
-PUT    /api/patients/:id        — Update record
-DELETE /api/patients/:id        — Soft delete (HIPAA)
-GET    /api/patients/:id/history — Medical history timeline
-GET    /api/patients/:id/bills  — Billing history
-```
-
-### Appointments
-```
-GET    /api/appointments        — List with filters
-POST   /api/appointments        — Book appointment
-PUT    /api/appointments/:id    — Reschedule/update
-DELETE /api/appointments/:id    — Cancel
-GET    /api/appointments/slots  — Available time slots
-POST   /api/appointments/:id/checkin — Patient check-in
-```
-
-### Doctors
-```
-GET    /api/doctors             — Directory
-GET    /api/doctors/:id/schedule — Weekly availability
-POST   /api/doctors/:id/schedule — Set availability
-GET    /api/doctors/:id/patients — Assigned patients
-```
-
-### Billing
-```
-GET    /api/bills               — Invoice list
-POST   /api/bills               — Create invoice
-POST   /api/bills/:id/payment   — Record payment
-GET    /api/bills/:id/pdf       — Generate PDF receipt
-POST   /api/insurance/claim     — Submit insurance claim
-```
-
-### Analytics (Admin)
-```
-GET    /api/analytics/dashboard  — KPI summary
-GET    /api/analytics/revenue    — Revenue trends
-GET    /api/analytics/occupancy  — Bed occupancy stats
-GET    /api/analytics/doctors    — Doctor performance
-```
-
-> 📄 Full Swagger docs available at `http://localhost:5000/api-docs` when running locally.
-
----
-
-## 🤖 AI Features
-
-### 1. Appointment No-Show Prediction
-Uses a **Random Forest classifier** trained on 50,000+ historical appointments:
-- Features: day-of-week, lead time, patient history, demographics
-- Accuracy: **84.3%** on validation set
-- Output: risk score (0–100), auto-reminder trigger
-
-### 2. Readmission Risk Score
-**Gradient Boosted model** predicting 30-day readmission risk:
-- Trained on clinical discharge summaries
-- Integrates diagnosis codes, vitals trends, social factors
-- Alerts care team for high-risk patients at discharge
-
-### 3. ICD-10 Auto-Coding
-**NLP-based medical coding** from doctor's free-text notes:
-- BERT fine-tuned on clinical text corpus
-- Top-5 ICD-10 suggestions with confidence scores
-- Reduces coding time by ~60%
-
-### 4. Inventory Forecasting
-- Time-series LSTM model for medicine stock prediction
-- Auto-generates purchase orders when stock hits reorder point
-- Reduces stockouts by 78% in pilot testing
-
----
-
-## 🔐 Security
-
-This system is built with **HIPAA compliance** as a first-class concern:
-
-| Security Control | Implementation |
-|----------------|----------------|
-| 🔐 Authentication | JWT + Refresh tokens, bcrypt (12 rounds) |
-| 🛡️ Authorization | RBAC with 8 granular roles |
-| 🔒 Data Encryption | AES-256 for PII at rest |
-| 🚦 Rate Limiting | 100 req/min per IP, 1000/min per user |
-| 📝 Audit Logging | Every data access logged with user + timestamp |
-| 🔍 Input Validation | Joi schema validation on all inputs |
-| 🛡️ SQL Injection | Parameterized queries via Sequelize ORM |
-| 🌐 XSS Prevention | Helmet.js + Content Security Policy |
-| 🔁 CSRF Protection | Double-submit cookie pattern |
-| 📡 HTTPS | TLS 1.3 enforced, HSTS enabled |
-
----
-
-## 📈 Analytics Dashboard
-
-The admin dashboard provides live KPIs:
-
-```
-┌──────────────────────────────────────────────────────────┐
-│  Today's Overview               Real-time as of 14:32   │
-├──────────────┬──────────────┬──────────────┬────────────┤
-│ Patients     │ Appointments │ Revenue      │ Bed Occ.  │
-│    247 ↑12%  │   89 / 120   │ ₹1.24L ↑8%  │  73%      │
-├──────────────┴──────────────┴──────────────┴────────────┤
-│  Revenue Trend (30 days)    │  Department Load          │
-│  ▁▃▅▇█▆▄▇▅▃▅▇▆▅▇▆▅▇▆▅▇    │  OPD ████████ 85%        │
-│                              │  ICU ██████░░ 67%        │
-│                              │  Surgery ████░░ 54%      │
-└──────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🧪 Testing
+### Docker
 
 ```bash
-# Unit tests
-cd backend && npm test
-
-# Integration tests  
-npm run test:integration
-
-# Coverage report
-npm run test:coverage
-
-# E2E tests (Playwright)
-cd frontend && npm run test:e2e
+cp .env.example .env        # set DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET
+docker compose up -d --build
+docker compose exec -e FORCE_SEED=1 backend node src/seed.js   # optional demo data
 ```
 
-**Coverage targets:**
-- Statements: ≥ 80%
-- Branches: ≥ 75%
-- Functions: ≥ 80%
-- Lines: ≥ 80%
+Then open http://localhost:8080. Compose runs MySQL 8, the API, the ML service, and the frontend behind nginx.
 
----
+## Project layout
 
-## 🐳 Docker Deployment
+```
+backend/          Express 5 + Sequelize API (SQLite in dev, MySQL in docker)
+  src/routes/       auth, patients, doctors, appointments, wards, billing, analytics
+  src/services/     scheduling + overbooking rule, billing maths, ML client
+  tests/            Jest + supertest (28 tests)
+frontend/         React + Vite, plain CSS
+ml_service/       FastAPI service + research code
+  medcore_ml/       features, synthetic generator, models, simulator, API
+  scripts/          train.py, run_experiments.py, kaggle_adapter.py
+  results/          CSVs behind every number in docs/research.md
+docs/             research write-up, figures, screenshots
+```
+
+## API
+
+All routes are under `/api/v1` and need `Authorization: Bearer <token>`, except login.
+
+| | |
+|---|---|
+| `POST /auth/login` | returns a JWT. Locks the account for 15 min after 5 failed tries |
+| `POST /auth/users` | admin creates staff accounts (there's no public sign-up) |
+| `GET/POST /patients`, `GET/PUT/DELETE /patients/:id` | search with `?q=` |
+| `GET /patients/:id/history` | appointments + admissions (doctor, nurse) |
+| `GET /doctors`, `GET /doctors/:id/slots?date=YYYY-MM-DD` | slots come back as `free` / `overbookable` / `booked` |
+| `POST /appointments` | `{PatientId, DoctorId, start}`. Scores risk and decides on overbooking |
+| `PATCH /appointments/:id/status` | enforces allowed transitions; can't mark no-show early |
+| `GET /wards`, `POST /wards/admissions`, `.../:id/transfer`, `.../:id/discharge` | |
+| `POST /bills`, `POST /bills/:id/issue`, `POST /bills/:id/payments` | amounts in paise |
+| `GET /analytics/dashboard` | today's counts, occupancy, collections |
+| `GET /analytics/no-show-calibration` | predicted vs actual no-show rate, for watching drift after deployment |
+| `GET /analytics/audit` | admin only |
+
+ML service: `POST /predict/no-show`, `POST /predict/no-show/batch`, `GET /model/info`.
+
+## Tests
 
 ```bash
-# Production build
-docker compose -f docker-compose.prod.yml up -d
-
-# Scale API servers
-docker compose -f docker-compose.prod.yml up -d --scale backend=3
-
-# View logs
-docker compose logs -f backend
-
-# Backup database
-docker compose exec mysql mysqldump -u root -p hms_db > backup.sql
+cd backend && npm test          # API: auth, RBAC, scheduling, overbooking, billing, admissions
+cd frontend && npm test
+cd ml_service && pytest -q      # features, generator, metrics, simulator, API, Kaggle adapter
 ```
 
----
+CI runs all three plus a quick version of the experiment pipeline on every push.
 
-## 📱 Mobile Support
+## Known gaps
 
-The frontend is a **Progressive Web App (PWA)**:
-- ✅ Installable on Android and iOS home screen
-- ✅ Offline mode for critical patient lookups (cached via Service Worker)
-- ✅ Push notifications for appointment reminders
-- ✅ Responsive design — 320px to 4K displays
-- ✅ Touch-optimized UI components
+This is a portfolio/research project, not certified clinical software. Things I know are missing:
 
----
+- No lab/pharmacy modules yet (the roles exist, the screens don't)
+- Room billing uses the rate of the bed at discharge, so transfers between wards aren't split
+- Schema is created with `sequelize.sync()`. A real deployment needs migrations
+- No encryption at rest beyond what the database/disk provides, and no formal compliance review
+- Tokens can't be revoked before they expire (deactivating a user does block them, since the user is re-checked on every request)
 
-## 🤝 Contributing
+## License
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-```bash
-# Fork, clone, create feature branch
-git checkout -b feature/amazing-feature
-
-# Make changes, then commit with conventional commits
-git commit -m "feat(appointments): add AI-powered slot recommendation"
-
-# Push and open PR
-git push origin feature/amazing-feature
-```
-
-**Commit convention:** `type(scope): description`  
-Types: `feat` | `fix` | `docs` | `style` | `refactor` | `test` | `chore`
-
----
-
-## 📜 License
-
-```
-MIT License
-
-Copyright (c) 2024 Aranya2801
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software...
-```
-
-See [LICENSE](LICENSE) for full text.
-
----
-
-## 🙏 Acknowledgements
-
-- Hospital staff everywhere who inspired the real-world features
-- Open source maintainers of all dependencies used
-- The medical informatics community for HL7/FHIR standards guidance
-
----
-
-<div align="center">
-
-**Built with ❤️ for better healthcare**
-
-⭐ Star this repo if it helped you | 🐛 [Report Issues](https://github.com/Aranya2801/Hospital-Management-System-master/issues) | 💬 [Discuss](https://github.com/Aranya2801/Hospital-Management-System-master/discussions)
-
-</div>
+MIT, see [LICENSE](LICENSE).

@@ -1,81 +1,27 @@
-# 🔐 Security Policy
+# Security
 
-## Supported Versions
+## Reporting
 
-| Version | Supported |
-|---------|-----------|
-| 2.x     | ✅ Active support |
-| 1.x     | ⚠️ Security fixes only |
-| < 1.0   | ❌ No longer supported |
+If you find a security problem, please don't open a public issue. Contact me through GitHub ([@Aranya2801](https://github.com/Aranya2801)) or the email on my profile, and I'll get back to you as soon as I can.
 
----
+This is a personal project. Please don't run it with real patient data unless you've reviewed and hardened it yourself.
 
-## Reporting a Vulnerability
+## What's implemented
 
-**Please do NOT report security vulnerabilities through public GitHub issues.**
+- Passwords hashed with bcrypt (cost 12); minimum 10 characters with an uppercase letter and a digit
+- Login lockout for 15 min after 5 failed attempts; same error for unknown email and wrong password
+- Stricter rate limit on `/auth/login` than on the rest of the API
+- JWTs signed with `JWT_SECRET` (the server won't start in production without one). The user is re-loaded on every request, so disabling an account takes effect immediately.
+- Role checks on every route (`allow(...)` in `backend/src/middleware/auth.js`)
+- Request validation with zod; Sequelize parameterised queries
+- `helmet` headers, CORS limited to `FRONTEND_URL`
+- Audit log for every create/read/update of patient records, admissions and bills
+- Patients are soft-deleted only
+- Docker Compose refuses to start without database passwords and a JWT secret
 
-### How to Report
+## Not implemented (yet)
 
-1. **Email**: `security@medcore.in`
-2. **Subject**: `[SECURITY] Brief description`
-3. **Include**:
-   - Type of vulnerability (XSS, SQL Injection, Auth bypass, etc.)
-   - Step-by-step reproduction instructions
-   - Potential impact assessment
-   - Suggested fix (optional but appreciated)
-
-### Response Timeline
-
-| Stage | Target Time |
-|-------|------------|
-| Acknowledgement | Within 24 hours |
-| Initial assessment | Within 72 hours |
-| Status update | Weekly |
-| Patch release | Within 30 days for critical |
-
----
-
-## Security Controls
-
-### Authentication & Authorization
-- JWT with short expiry (24h) + refresh token rotation
-- bcrypt password hashing (cost factor 12)
-- Account lockout after 5 failed attempts (30 min)
-- Role-based access control (8 roles)
-- Token blacklisting on logout
-
-### Data Protection (HIPAA)
-- AES-256 encryption for PII at rest
-- TLS 1.3 in transit
-- Soft delete only — patient data never permanently erased
-- Full audit log of all data access
-- Aadhar numbers masked in API responses
-
-### API Security
-- Rate limiting (500 req/15min global, 20/15min auth)
-- Input validation with Joi schemas
-- SQL injection prevention via Sequelize parameterized queries
-- XSS prevention via Helmet.js + CSP headers
-- CORS restricted to known origins
-
-### Infrastructure
-- Non-root Docker containers
-- Secrets via environment variables (never hardcoded)
-- Dependency audit in CI/CD pipeline
-- Regular npm audit checks
-
----
-
-## Responsible Disclosure
-
-We follow responsible disclosure practices. Researchers who report valid vulnerabilities will be:
-- Credited in our CHANGELOG (with permission)
-- Notified when the fix is released
-
-We ask that you:
-- Give us reasonable time to fix before public disclosure
-- Do not access or modify real patient data
-- Do not perform denial-of-service attacks
-- Act in good faith
-
-Thank you for helping keep MedCore HMS secure! 🙏
+- Token revocation / refresh tokens
+- Field-level encryption of personal data
+- 2FA
+- Any formal HIPAA / DPDP Act compliance work
