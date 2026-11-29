@@ -50,7 +50,7 @@ pip install -r requirements.txt
 python scripts/train.py                 # ~10 s, writes models/noshow.joblib
 uvicorn medcore_ml.api:app --port 8001
 
-# 2. API (Node 18+), new terminal
+# 2. API (Node 22+), new terminal
 cd backend
 npm install
 npm run db:seed                         # demo data, prints the login password
