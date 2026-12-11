@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { AuthProvider, can, useAuth } from './auth';
+import { BASE_PATH, DEMO } from './api';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Patients from './pages/Patients';
@@ -16,7 +17,7 @@ function Shell({ children }) {
     <div className="shell">
       <aside>
         <div className="brand">
-          <img src="/logo.png" alt="" width="28" height="28" /> MedCore
+          <img src={`${BASE_PATH}logo.png`} alt="" width="28" height="28" /> MedCore
         </div>
         <nav>
           <NavLink to="/" end>Dashboard</NavLink>
@@ -31,7 +32,24 @@ function Shell({ children }) {
           <button className="link" onClick={logout}>Sign out</button>
         </div>
       </aside>
-      <main>{children}</main>
+      <main>
+        {DEMO && <DemoBanner />}
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function DemoBanner() {
+  async function reset() {
+    const { resetDemo } = await import('./demo/server.js');
+    resetDemo();
+    window.location.reload();
+  }
+  return (
+    <div className="demo-banner">
+      Live demo. The API runs inside your browser with sample data, and changes stay on this device.{' '}
+      <button className="link" onClick={reset}>Reset data</button>
     </div>
   );
 }
@@ -59,7 +77,7 @@ function App() {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={BASE_PATH.replace(/\/$/, '')}>
       <AuthProvider>
         <App />
       </AuthProvider>

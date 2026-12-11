@@ -1,0 +1,30 @@
+{
+  "version": "logreg-demo",
+  "trained_on": "synthetic-v1 (n=80000)",
+  "intercept": -1.886479,
+  "weights": {
+    "age": -0.009588,
+    "is_child": -0.528442,
+    "is_young_adult": 0.166203,
+    "is_female": -0.071754,
+    "lead_days": 0.0092,
+    "log_lead": 0.458728,
+    "same_day": 0.014684,
+    "sms_effective": -0.437917,
+    "sms_reminder": 0.056168,
+    "dow_sun": 0.0,
+    "dow_mon": 0.074431,
+    "dow_tue": -0.065174,
+    "dow_wed": -0.098154,
+    "dow_thu": -0.085109,
+    "dow_fri": 0.092792,
+    "dow_sat": 0.123045,
+    "hour": -0.007632,
+    "early_slot": 0.121008,
+    "post_lunch": 0.103915,
+    "prev_appointments": -0.052455,
+    "prev_no_shows": 0.264007,
+    "hist_rate": 1.339664,
+    "new_patient": -0.004829
+  }
+}

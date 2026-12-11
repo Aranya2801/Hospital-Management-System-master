@@ -140,3 +140,8 @@ tr.ob td { background: #fffaf0; }
   .two-col { grid-template-columns: 1fr; }
   main { padding: 16px; }
 }
+
+/* GitHub Pages demo */
+.demo-banner { background: #fff7e0; border: 1px solid #f0d58a; color: #6b5200; border-radius: 6px; padding: 8px 12px; margin-bottom: 16px; font-size: 13px; }
+.demo-banner .link { color: #6b5200; text-decoration: underline; }
+.demo-accounts .row { display: flex; flex-wrap: wrap; gap: 6px; }

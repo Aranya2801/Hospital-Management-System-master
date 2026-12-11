@@ -8,6 +8,9 @@ A hospital management system for small and mid-sized Indian hospitals: OPD sched
 
 [![ci](https://github.com/Aranya2801/Hospital-Management-System-master/actions/workflows/ci.yml/badge.svg)](https://github.com/Aranya2801/Hospital-Management-System-master/actions/workflows/ci.yml)
 ![license](https://img.shields.io/badge/license-MIT-green)
+[![demo](https://github.com/Aranya2801/Hospital-Management-System-master/actions/workflows/pages.yml/badge.svg)](https://github.com/Aranya2801/Hospital-Management-System-master/actions/workflows/pages.yml)
+
+**Live demo: [aranya2801.github.io/Hospital-Management-System-master](https://aranya2801.github.io/Hospital-Management-System-master/)**
 
 </div>
 
@@ -36,6 +39,16 @@ Most no-show projects stop at "the classifier gets X% accuracy". I wanted to kno
 All numbers come from `python ml_service/scripts/run_experiments.py`. The data is synthetic (explained in the write-up), and there's an adapter for the public Kaggle no-show dataset.
 
 <p align="center"><img src="docs/figures/frontier.png" width="85%" alt="policy frontier"/></p>
+
+## Live demo
+
+[aranya2801.github.io/Hospital-Management-System-master](https://aranya2801.github.io/Hospital-Management-System-master/)
+
+Pick a role on the login screen (every account uses the password `Medcore@2026`). Reception can book and check in patients, the doctor account sees only its own list, the nurse can mark beds clean, and accounts can issue bills and take payments.
+
+GitHub Pages only serves static files, so the demo build (`VITE_DEMO=1`) swaps the HTTP client for an in-browser copy of the API in `frontend/src/demo/`. It has the same routes and rules as the Express backend: the 15-minute slot grid, the overbooking check, status transitions, OPD tokens, GST billing in paise and role checks. No-show risk comes from the shipped logistic regression, with weights exported by `python ml_service/scripts/export_weights.py`. Data is seeded fresh each day and kept in your browser's localStorage; "Reset data" in the banner starts over.
+
+The demo is rebuilt and published to the `gh-pages` branch on every push to `main` (`.github/workflows/pages.yml`).
 
 ## Running it
 

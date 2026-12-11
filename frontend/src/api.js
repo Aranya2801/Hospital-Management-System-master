@@ -1,5 +1,10 @@
 const BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
+// The GitHub Pages build has no server. With VITE_DEMO=1 every call goes to an
+// in-browser copy of the API instead (src/demo/server.js).
+export const DEMO = import.meta.env.VITE_DEMO === '1';
+export const BASE_PATH = import.meta.env.BASE_URL;
+
 let token = localStorage.getItem('mc_token');
 
 export function setToken(t) {
@@ -16,7 +21,23 @@ export class ApiError extends Error {
   }
 }
 
+async function callDemo(method, path, body) {
+  const { handle } = await import('./demo/server.js');
+  try {
+    return await handle(method, path, body, token);
+  } catch (e) {
+    if (e.status === 401 && token) {
+      setToken(null);
+      window.location.href = BASE_PATH + 'login';
+      return;
+    }
+    if (e.status) throw new ApiError(e.status, e.body);
+    throw e;
+  }
+}
+
 async function call(method, path, body) {
+  if (DEMO) return callDemo(method, path, body);
   const res = await fetch(BASE + path, {
     method,
     headers: {
@@ -27,7 +48,7 @@ async function call(method, path, body) {
   });
   if (res.status === 401 && token) {
     setToken(null);
-    window.location.href = '/login';
+    window.location.href = BASE_PATH + 'login';
     return;
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
